@@ -67,6 +67,7 @@ body { padding-top: var(--snav-h) !important; }\
   cursor: pointer; color: #1b2a27;\
   flex-direction: column; gap: 4px; align-items: center; justify-content: center;\
 }\
+.snav-language { font: inherit; font-size: .85rem; max-width: 115px; padding: 5px; border: 1px solid #cfd9d5; border-radius: 8px; background: #fff; color: #1b2a27; }\
 .snav-tog span {\
   display: block; width: 20px; height: 2px; background: currentColor;\
   border-radius: 2px; transition: transform .22s, opacity .22s;\
@@ -91,7 +92,7 @@ body { padding-top: var(--snav-h) !important; }\
   padding: 12px 14px 4px;\
 }\
 .snav-dsub { font-size: .82rem !important; color: #5b6b67 !important; padding-left: 26px !important; }\
-@media (max-width: 600px) {\
+@media (max-width: 800px) {\
   .snav-links, .snav-item { display: none; }\
   .snav-tog { display: flex; }\
 }';
@@ -105,6 +106,8 @@ body { padding-top: var(--snav-h) !important; }\
       '<a class="snav-brand" href="' + _base + '/index.html">Targeting<span>Solution</span></a>' +
       '<ul class="snav-links">' +
         '<li><a href="' + _base + '/index.html">Home</a></li>' +
+        '<li><a href="' + _base + '/learning-paths.html">Learning Paths</a></li>' +
+        '<li><a href="' + _base + '/FlightControls/index.html">Flight Controls</a></li>' +
         '<li class="snav-item">' +
           '<a href="' + _base + '/CoordinateSystem/index.html">CoordinateSystem</a>' +
           '<ul class="snav-dd">' +
@@ -119,6 +122,9 @@ body { padding-top: var(--snav-h) !important; }\
           '</ul>' +
         '</li>' +
       '</ul>' +
+      '<select class="snav-language" id="snav-language" aria-label="Language (reloading resets this page)" title="Language (reloading resets this page)">' +
+        '<option value="en">English</option><option value="uk">Українська</option>' +
+      '</select>' +
       '<button class="snav-tog" id="snav-tog" aria-label="Toggle menu" aria-expanded="false">' +
         '<span></span><span></span><span></span>' +
       '</button>';
@@ -131,6 +137,8 @@ body { padding-top: var(--snav-h) !important; }\
     drawer.innerHTML =
       '<div class="snav-dsec">Navigation</div>' +
       '<a href="' + _base + '/index.html">Home</a>' +
+      '<a href="' + _base + '/learning-paths.html">Learning Paths</a>' +
+      '<a href="' + _base + '/FlightControls/index.html">Flight Controls</a>' +
       '<div class="snav-dsec">CoordinateSystem</div>' +
       '<a href="' + _base + '/CoordinateSystem/index.html">Overview</a>' +
       '<a class="snav-dsub" href="' + _base + '/CoordinateSystem/frame-hierarchy-sample.html">Frame Hierarchy</a>' +
@@ -139,6 +147,9 @@ body { padding-top: var(--snav-h) !important; }\
 
     document.body.insertBefore(nav, document.body.firstChild);
     document.body.insertBefore(drawer, nav.nextSibling);
+    var language = document.getElementById('snav-language');
+    language.value = SiteI18n.language;
+    language.addEventListener('change', function () { SiteI18n.setLanguage(language.value); });
 
     // ── Active link highlighting ──────────────────────────────────────────────
     var cur = norm(location.pathname);
@@ -184,6 +195,7 @@ body { padding-top: var(--snav-h) !important; }\
     drawer.querySelectorAll('a').forEach(function (link) {
       link.addEventListener('click', closeDrawer);
     });
+    SiteI18n.translatePage();
   }
 
   if (document.readyState === 'loading') {

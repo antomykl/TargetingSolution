@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learning Paths | TargetingSolution</title>
+  <script src="i18n.js"></script>
+  <script src="nav.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #1f2a2e; background: linear-gradient(170deg, #f2efe6, #d9e7e1); font-family: "Segoe UI", sans-serif; }
+    main { max-width: 960px; margin: 32px auto; padding: 0 20px 48px; }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 8px; }
+    .intro { color: #5f6d72; line-height: 1.6; }
+    .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 16px; margin-top: 24px; }
+    section { background: #fffdf8; border: 1px solid #c9d2cc; border-radius: 16px; padding: 22px; }
+    h2 { margin-top: 0; color: #0b6e4f; }
+    li { margin: 14px 0; line-height: 1.5; }
+    a { color: #0b6e4f; }
+    small { display: block; color: #5f6d72; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Learning paths</h1>
+    <p class="intro">Follow these sequences from the basics to deeper frame and telemetry concepts. The demos illustrate ideas; they are not flight simulators or live aircraft integrations.</p>
+    <div class="paths">
+      <section>
+        <h2>1. Beginner</h2>
+        <p>Build intuition for axes, forces and feedback.</p>
+        <ol>
+          <li><a href="CoordinateSystem/svg-sample.html">Coordinate axes</a><small>Explore directions and the origin.</small></li>
+          <li><a href="FlightControls/index.html#lab-title">Aircraft force explorer</a><small>Change attitude and compare aircraft types.</small></li>
+          <li><a href="FlightControls/feedback-loop.html">The feedback loop</a><small>Follow a request through sensors and control.</small></li>
+        </ol>
+      </section>
+      <section>
+        <h2>2. Intermediate</h2>
+        <p>Trace camera rays through moving frames.</p>
+        <ol>
+          <li><a href="CoordinateSystem/frame-hierarchy-sample.html">Frame hierarchy and presets</a><small>Explore NED, body and camera frames.</small></li>
+          <li><a href="CoordinateSystem/frame-hierarchy-sample.html#walkthrough-title">Transformation walkthrough</a><small>Follow the selected pixel’s direction to NED.</small></li>
+          <li><a href="CoordinateSystem/frame-hierarchy-sample.html#position-direction">Points versus directions</a><small>See when translation changes a result.</small></li>
+          <li><a href="CoordinateSystem/frame-hierarchy-sample.html#conventions-title">NED and ENU</a><small>Compare axis conventions.</small></li>
+        </ol>
+      </section>
+      <section>
+        <h2>3. Advanced</h2>
+        <p>Investigate orientation and time-series limitations.</p>
+        <ol>
+          <li><a href="CoordinateSystem/frame-hierarchy-sample.html#order-title">Rotation order</a><small>Compare compositions of rotations.</small></li>
+          <li><a href="CoordinateSystem/frame-hierarchy-sample.html#quaternion-explorer">Quaternions and gimbal lock</a><small>Compare Euler representations near ±90° pitch.</small></li>
+          <li><a href="CoordinateSystem/frame-hierarchy-sample.html#noise-title">Noise and filtering</a><small>Explore smoothing and response lag.</small></li>
+          <li><a href="CoordinateSystem/frame-hierarchy-sample.html#telemetry-replay">CSV attitude replay</a><small>Load the example and inspect interpolated attitudes.</small></li>
+          <li><a href="FlightControls/index.html#ardupilot-title">ArduPilot and SITL</a><small>Continue with official simulation resources.</small></li>
+        </ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

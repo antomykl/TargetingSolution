@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feedback Loop | Flight Controls</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="flight-controls.css?v=2" />
+  <script src="../i18n.js"></script>
+  <script src="../nav.js"></script>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <span class="eyebrow">Flight controls / field guide</span>
+      <h1>From a request<br /><span>to a response.</span></h1>
+      <p>Follow information through the control loop: from the desired motion to the forces that move an aircraft, and back through its sensors.</p>
+      <a class="text-link" href="index.html#control-title">&larr; Back to the flight controls explorer</a>
+    </header>
+
+    <nav class="guide-nav" aria-label="Feedback loop sections">
+      <a href="#command">01 Command</a><a href="#controller">02 Controller</a><a href="#actuators">03 Actuators</a><a href="#aircraft">04 Aircraft</a><a href="#sensors">05 Sensors</a><a href="#example">Worked example</a>
+    </nav>
+
+    <section class="guide-section" id="command">
+      <span class="eyebrow">01 / Input</span><h2>Command: what should happen?</h2>
+      <p>A pilot, a mission, or a ground station can request an action. The meaning of an input depends on the active flight mode: it might represent a surface movement, a desired attitude or rate, or a higher-level target such as altitude or position.</p>
+      <ul><li><strong>Setpoint:</strong> the value a controller should try to achieve, expressed in the appropriate frame and units.</li><li><strong>Constraints:</strong> limits and mode-specific behavior shape what the controller can request; a request is not a guarantee of an outcome.</li><li><strong>Mode:</strong> determines which control loops are active. Manual and assisted modes do not interpret inputs in the same way.</li></ul>
+    </section>
+
+    <section class="guide-section" id="controller">
+      <span class="eyebrow">02 / Decision</span><h2>Controller: compare and correct</h2>
+      <p>The controller compares a setpoint with an estimate of the aircraft state. Their difference is the error. A feedback controller uses this error and the measured response to calculate a corrective output; a PID controller, for example, combines proportional, integral, and derivative terms.</p>
+      <div class="formula">error = setpoint − estimated state</div>
+      <p>Control systems often use nested loops. An outer loop can request an attitude or rate to meet a higher-level goal, while faster inner loops regulate attitude and angular rate. Actual loop structure varies by vehicle and mode.</p>
+      <p class="note">Sensor delay, saturation, disturbances, and model uncertainty matter. Gains and limits suitable for one airframe are not automatically suitable for another.</p>
+    </section>
+
+    <section class="guide-section" id="actuators">
+      <span class="eyebrow">03 / Output</span><h2>Actuators: turn commands into forces</h2>
+      <p>Controller outputs are mapped to physical actuators. They have limited range, speed, and authority, so their response is neither instantaneous nor unlimited.</p>
+      <div class="comparison">
+        <article><h3>Fixed-wing</h3><p>Servos move ailerons, elevator, and rudder; propulsion is controlled separately. Surface effectiveness varies with airflow. Some airframes mix functions across surfaces, such as elevons.</p></article>
+        <article><h3>Multirotor</h3><p>The mixer allocates collective thrust and requested moments to motors according to frame geometry. Electronic speed controllers drive the motors; rotor thrust and reaction torque contribute to motion.</p></article>
+      </div>
+    </section>
+
+    <section class="guide-section" id="aircraft">
+      <span class="eyebrow">04 / Physical response</span><h2>Aircraft: forces and moments</h2>
+      <p>Actuators interact with air to generate forces and moments. The net force changes translational motion; moments change rotation. Mass, inertia, aerodynamic drag, gravity, wind, and actuator response all affect the result.</p>
+      <div class="comparison">
+        <article><h3>Fixed-wing</h3><p>In a bank, the wing’s lift vector tilts. Its horizontal component can contribute to a turn, while its vertical component supports weight. Airspeed and angle of attack also affect lift.</p></article>
+        <article><h3>Multirotor</h3><p>Motor thrust differences create moments that tilt the aircraft. Once tilted, the total thrust vector has a horizontal component. Wind and drag influence the resulting motion.</p></article>
+      </div>
+      <p class="note">The 3D explorer shows selected attitude and schematic arrows only; it does not calculate this response.</p>
+    </section>
+
+    <section class="guide-section" id="sensors">
+      <span class="eyebrow">05 / Feedback</span><h2>Sensors: measure and estimate</h2>
+      <p>Sensors do not directly provide a perfect aircraft state. An estimator combines measurements and predictions to produce the attitude, velocity, and position estimates used by the active control loops.</p>
+      <ul><li><strong>IMU:</strong> gyroscopes measure angular rate and accelerometers measure specific force. Their readings can drift and contain noise.</li><li><strong>Barometer and GNSS:</strong> provide altitude-related pressure measurements and position/velocity information respectively, when available. They have different delays and error sources.</li><li><strong>Other sensors:</strong> a magnetometer can aid heading estimation; an airspeed sensor can provide information about speed relative to the air. Availability depends on the vehicle and configuration.</li></ul>
+      <p>Estimates and measurements return to the controller, closing the loop. Position can be expressed in NED (north, east, down), while body-frame axes move with the aircraft. Frame and sign conventions must be consistent.</p>
+      <a href="../CoordinateSystem/frame-hierarchy-sample.html">Explore NED and body frames &rarr;</a>
+    </section>
+
+    <section class="guide-section guide-example" id="example">
+      <span class="eyebrow">Putting it together</span><h2>Example: a bank request</h2>
+      <ol><li>An assisted mode receives a request for a right bank.</li><li>The controller compares desired and estimated attitude, then requests an appropriate roll response.</li><li>A plane moves its ailerons; a multirotor changes motor thrust distribution.</li><li>The resulting moment changes the aircraft’s roll; the tilted lift or thrust vector influences its motion.</li><li>The IMU and estimator report the evolving state, allowing the controller to adjust its output as the error changes.</li></ol>
+      <p>This is a conceptual example, not a timed or quantitative flight simulation. Actual responses depend on mode, airframe, tuning, and environment.</p>
+    </section>
+
+    <section class="content-section">
+      <span class="eyebrow">Continue learning</span><h2>ArduPilot resources</h2>
+      <p class="intro">Explore vehicle-specific modes and test concepts with software in the loop before considering real hardware.</p>
+      <p><a href="https://ardupilot.org/plane/docs/flight-modes.html">Plane flight modes</a> &nbsp;·&nbsp; <a href="https://ardupilot.org/copter/docs/flight-modes.html">Copter flight modes</a> &nbsp;·&nbsp; <a href="https://ardupilot.org/dev/docs/sitl-simulator-software-in-the-loop.html">SITL overview</a></p>
+    </section>
+  </main>
+</body>
+</html>

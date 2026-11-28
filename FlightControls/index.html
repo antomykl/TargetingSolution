@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flight Controls | TargetingSolution</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="flight-controls.css?v=2" />
+  <script src="../i18n.js"></script>
+  <script src="../nav.js"></script>
+  <script type="module" src="flight-controls.js?v=5"></script>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <span class="eyebrow">Interactive field guide / 01</span>
+      <h1>How aircraft fly<br /><span>and stay in control.</span></h1>
+      <p>Explore the forces, feedback loops, and simulation tools behind fixed-wing aircraft and multirotors.</p>
+      <a class="text-link" href="../CoordinateSystem/frame-hierarchy-sample.html">First, explore coordinate frames &rarr;</a>
+    </header>
+
+    <section class="lab" aria-labelledby="lab-title">
+      <div class="section-heading">
+        <div><span class="eyebrow">01 / Force explorer</span><h2 id="lab-title">See the forces change</h2></div>
+        <span class="badge">Illustrative 3D</span>
+      </div>
+      <p class="intro">Choose an aircraft and adjust its attitude. The arrows illustrate directions, not measured force or a predicted flight path.</p>
+      <div class="lab-layout">
+        <div class="stage">
+          <div class="stage-top"><span>WORLD VIEW</span><span>Not to scale</span></div>
+          <div id="scene" role="img" aria-label="Interactive three-dimensional aircraft and illustrative force arrows"></div>
+          <p id="scene-status" class="scene-status" role="status">Loading 3D view...</p>
+          <div class="legend" aria-label="Force legend">
+            <span><i class="lift"></i><span id="lift-label">Lift</span></span>
+            <span><i class="weight"></i>Weight</span>
+            <span id="thrust-legend"><i class="thrust"></i>Thrust</span>
+            <span id="drag-legend"><i class="drag"></i>Drag</span>
+          </div>
+        </div>
+        <div class="controls">
+          <fieldset>
+            <legend>Aircraft</legend>
+            <div class="switch">
+              <label><input type="radio" name="aircraft" value="plane" checked /> Fixed-wing</label>
+              <label><input type="radio" name="aircraft" value="copter" /> Multirotor</label>
+            </div>
+          </fieldset>
+          <label class="slider-label" for="roll"><span>Roll <small>right wing down +</small></span><output id="roll-value" for="roll">0°</output></label>
+          <input id="roll" type="range" min="-45" max="45" value="0" />
+          <label class="slider-label" for="pitch"><span>Pitch <small>nose up +</small></span><output id="pitch-value" for="pitch">0°</output></label>
+          <input id="pitch" type="range" min="-25" max="25" value="0" />
+          <label class="slider-label" for="power"><span>Power <small>illustrative</small></span><output id="power-value" for="power">60%</output></label>
+          <input id="power" type="range" min="0" max="100" value="60" />
+          <label class="slider-label" for="orbit"><span>View azimuth</span></label>
+          <input id="orbit" type="range" min="-180" max="180" value="49" />
+          <label class="slider-label" for="elevation"><span>View elevation</span></label>
+          <input id="elevation" type="range" min="-10" max="80" value="20" />
+          <label class="slider-label" for="distance"><span>View distance <small>zoom</small></span></label>
+          <input id="distance" type="range" min="7" max="20" step="0.5" value="12" />
+          <div class="buttons"><button id="reset" type="button">Reset view</button><button id="pause" type="button" aria-pressed="false">Pause animation</button></div>
+          <div class="insight"><strong id="insight-title">Fixed-wing</strong><p id="insight-text">Lift is shown approximately perpendicular to the wings; thrust points forward. Bank tilts lift sideways.</p></div>
+        </div>
+      </div>
+      <p class="note">This is an attitude and force illustration: sliders set orientation directly and power changes arrow length and propeller speed. There is no aerodynamic, motion, wind, or autopilot simulation. Arrow lengths are arbitrary and not comparable.</p>
+    </section>
+
+    <section class="content-section" aria-labelledby="physics-title">
+      <div class="section-heading"><div><span class="eyebrow">02 / The physics</span><h2 id="physics-title">Forces become motion</h2></div></div>
+      <div class="cards">
+        <article class="card"><span class="card-number">01</span><h3>Fixed-wing lift</h3><p>Air flowing over a wing produces lift. As airspeed, air density, wing area, and lift coefficient change, so does lift. Banking tilts the lift vector; its sideways component helps turn the aircraft.</p><div class="formula">L = ½ ρ V² S C<sub>L</sub></div><p class="caption">ρ density · V airspeed · S wing area · C<sub>L</sub> lift coefficient</p></article>
+        <article class="card"><span class="card-number">02</span><h3>Multirotor thrust</h3><p>Rotors accelerate air downward and produce thrust approximately along the body’s upward axis. Tilting redirects part of that thrust horizontally; a level vehicle needs enough upward thrust to balance weight.</p><div class="formula">Weight = m g</div><p class="caption">m mass · g gravitational acceleration</p></article>
+        <article class="card"><span class="card-number">03</span><h3>From force to motion</h3><p>Net force accelerates the center of mass; torque changes angular motion. Drag opposes motion relative to the air, while gravity acts downward. Real models also need inertia, wind, actuator dynamics, and sensor noise.</p><div class="formula">ΣF = m a &nbsp;·&nbsp; τ = dH/dt</div><p class="caption">a acceleration · τ torque · H angular momentum</p></article>
+      </div>
+    </section>
+
+    <section class="content-section" aria-labelledby="control-title">
+      <div class="section-heading"><div><span class="eyebrow">03 / Feedback and control</span><h2 id="control-title">From a request to a response</h2></div></div>
+      <div class="flow" aria-label="Control loop: command, controller, actuators, aircraft, sensors, feedback">
+        <a href="feedback-loop.html#command"><b>01</b><strong>Command &rarr;</strong><span>Pilot or mission requests motion</span></a><a href="feedback-loop.html#controller"><b>02</b><strong>Controller &rarr;</strong><span>Compares request with estimate</span></a><a href="feedback-loop.html#actuators"><b>03</b><strong>Actuators &rarr;</strong><span>Move surfaces or change motor output</span></a><a href="feedback-loop.html#aircraft"><b>04</b><strong>Aircraft &rarr;</strong><span>Responds to forces and moments</span></a><a href="feedback-loop.html#sensors"><b>05</b><strong>Sensors &rarr;</strong><span>Measure motion for feedback</span></a>
+      </div>
+      <p class="note">Feedback closes the loop: sensors feed the state estimate back to the controller. Depending on the mode, outer loops may request position, speed, or attitude; inner loops regulate attitude and angular rates.</p>
+      <a class="text-link" href="feedback-loop.html">Explore the complete feedback loop &rarr;</a>
+      <div class="comparison">
+        <article><h3>Fixed-wing controls</h3><p>Ailerons primarily roll, the elevator primarily pitches, and the rudder primarily yaws. Throttle changes propulsion. These effects interact and depend on airflow and aircraft design.</p></article>
+        <article><h3>Multirotor controls</h3><p>Motor thrust differences generate roll, pitch, and yaw moments; collective thrust affects vertical acceleration. A mixer maps controller outputs to individual motors according to the frame.</p></article>
+      </div>
+    </section>
+
+    <section class="content-section ardupilot" aria-labelledby="ardupilot-title">
+      <div class="section-heading"><div><span class="eyebrow">04 / ArduPilot</span><h2 id="ardupilot-title">Connect the concepts</h2></div></div>
+      <p>ArduPilot estimates vehicle state from sensors, runs control loops for the selected vehicle and mode, and sends outputs to actuators. A ground station or companion computer can exchange telemetry and commands using MAVLink. This page does not connect to ArduPilot or control a vehicle.</p>
+      <div class="comparison">
+        <article><h3>Modes are vehicle-specific</h3><p>Plane MANUAL passes controls through, while FBWA stabilizes roll and pitch within configured limits. Copter Stabilize self-levels roll and pitch; Alt Hold additionally controls altitude. Requirements and behavior vary by mode.</p><p><a href="https://ardupilot.org/plane/docs/flight-modes.html">Plane modes &rarr;</a> &nbsp; <a href="https://ardupilot.org/copter/docs/flight-modes.html">Copter modes &rarr;</a></p></article>
+        <article><h3>Start with simulation</h3><p>SITL runs ArduPilot on a computer without flight hardware, using simulated sensors and vehicle dynamics. Use the official setup guide and vehicle examples for your platform, then inspect telemetry in a ground station.</p><p><a href="https://ardupilot.org/dev/docs/sitl-simulator-software-in-the-loop.html">SITL overview &rarr;</a> &nbsp; <a href="https://ardupilot.org/dev/docs/SITL-setup-landingpage.html">SITL setup &rarr;</a></p></article>
+        <article><h3>Integration building blocks</h3><p>In SITL, the flight dynamics model supplies simulated sensor data to ArduPilot. A ground station or companion application communicates with the autopilot over MAVLink. Messages are not guaranteed to arrive, so applications should verify state and acknowledgements.</p><p><a href="https://ardupilot.org/dev/docs/mavlink-basics.html">MAVLink basics &rarr;</a> &nbsp; <a href="https://ardupilot.org/dev/docs/sitl-examples.html">Vehicle examples &rarr;</a></p></article>
+      </div>
+      <p class="note">For real aircraft, follow the current vehicle-specific ArduPilot documentation, local regulations, and appropriate safety procedures. Simulation is not a substitute for hardware checks or flight testing.</p>
+    </section>
+  </main>
+</body>
+</html>

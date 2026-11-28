@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="../i18n.js"></script>
   <script src="../nav.js"></script>
   <style>
     :root {
@@ -41,11 +42,13 @@
         radial-gradient(circle at 86% 8%, rgba(106, 79, 179, 0.12), transparent 32%),
         linear-gradient(160deg, var(--bg1), var(--bg2));
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       place-items: center;
     }
 
     .wrap {
       width: min(1020px, 100%);
+      min-width: 0;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 18px;
@@ -128,6 +131,7 @@
 
     .ctrl-row input[type="range"] {
       width: 170px;
+      max-width: 40vw;
     }
 
     .ctrl-row .value {
@@ -169,6 +173,7 @@
 
     .view-tools .ctrl-row input[type="range"] {
       width: 180px;
+      max-width: 40vw;
     }
 
     .view-tools select,
@@ -277,6 +282,37 @@
       color: #1e2e36;
     }
 
+    .learning {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fbfdff;
+    }
+    .learning h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .learning p, .learning li { color: var(--muted); line-height: 1.5; font-size: .9rem; }
+    .learning select, .learning input { accent-color: #0b6e4f; }
+    .learning label { font-size: .85rem; }
+    .learning pre { overflow-x: auto; margin: 8px 0; padding: 12px; background: #edf4f1; border-radius: 8px; font: .78rem/1.5 "IBM Plex Mono", monospace; }
+    .learning details { margin: 10px 0; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+    .learning summary { cursor: pointer; font-weight: 600; }
+    .learning-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .learning-controls label { display: flex; align-items: center; gap: 6px; }
+    .learning-controls input[type="text"] { flex: 1 1 300px; min-width: 0; padding: 7px; }
+    .preset-bar { margin-bottom: 12px; }
+    .order-diagram { width: 100%; max-height: 220px; background: #edf4f1; border-radius: 8px; }
+    .comparison-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .comparison-grid article { min-width: 0; background: #edf4f1; border-radius: 8px; padding: 12px; }
+    .comparison-grid h3 { margin: 0; }
+    .comparison-grid pre { padding: 0; }
+    .chart { width: 100%; height: auto; background: #edf4f1; border-radius: 8px; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85rem; }
+    #model3d { height: 330px; background: #dfece7; border-radius: 8px; }
+    #model3d canvas { display: block; width: 100%; height: 100%; }
+    .model-controls { margin-top: 12px; }
+    .model-controls input[type="range"] { width: 120px; }
+    .learning :focus-visible { outline: 3px solid #e49a24; outline-offset: 3px; }
+    @media (max-width: 600px) { #model3d { height: 280px; } }
   </style>
 </head>
 <body>
@@ -287,6 +323,12 @@
       a forward camera with configurable tilt and a bottom camera for nadir view.
     </p>
 
+    <div class="learning-controls preset-bar" aria-label="Attitude presets">
+      <strong>Presets:</strong>
+      <button class="zoom-btn" type="button" data-preset="level">Level flight</button>
+      <button class="zoom-btn" type="button" data-preset="bank">Banked turn</button>
+      <button class="zoom-btn" type="button" data-preset="down">Downward camera</button>
+    </div>
     <div class="controls">
       <div class="ctrl-groups">
 
@@ -437,9 +479,152 @@
     </div>
 
     <div class="caption">Notation: NED axes are X = North, Y = East, Z = Down. Frames are shown with a simple oblique projection for readability.</div>
+
+    <section class="learning" aria-labelledby="walkthrough-title">
+      <h2 id="walkthrough-title">Camera → body → NED: transformation walkthrough</h2>
+      <p>Follow the selected pixel’s unit direction through the same rotations used above. Matrices multiply column vectors; the front mount includes a fixed 4° yaw and the selected tilt. The bottom mount points its +X axis down.</p>
+      <label for="walk-camera">Camera:</label>
+      <select id="walk-camera"><option value="front">Front</option><option value="bottom">Bottom</option></select>
+      <pre id="walkthrough" aria-live="polite"></pre>
+      <p>Values are rounded for display. This transforms a direction, not a position: camera offsets and altitude do not affect it. Camera +X is forward, +Y right and +Z down in its own frame.</p>
+    </section>
+
+    <section class="learning" id="position-direction" aria-labelledby="position-title">
+      <h2 id="position-title">Position versus direction</h2>
+      <p>For the walkthrough’s selected camera pixel, compare its unit direction with the point on the illustrated FOV plane. A point rotates and translates; a direction only rotates. Change altitude to see the NED point move while the direction stays unchanged.</p>
+      <pre id="position-readout"></pre>
+      <p>The point is an illustrative plane endpoint at the demo’s fixed camera range, not a measured object or distance. Values use the demo’s meter-scale coordinates and are rounded.</p>
+    </section>
+
+    <section class="learning" id="quaternion-explorer" aria-labelledby="quaternion-title">
+      <h2 id="quaternion-title">Euler angles and quaternions</h2>
+      <p>This independent comparison uses the same ZYX convention as the frame diagram. A unit quaternion [w, x, y, z] represents orientation without Euler’s pitch singularity. At pitch ±90°, changing yaw and roll together as shown can describe the same orientation: the Euler parameters lose one independent degree of freedom.</p>
+      <div class="learning-controls">
+        <label for="q-yaw">Yaw <input id="q-yaw" type="range" min="-180" max="180" value="30" /><output id="q-yaw-value">30°</output></label>
+        <label for="q-pitch">Pitch <input id="q-pitch" type="range" min="-90" max="90" value="90" /><output id="q-pitch-value">90°</output></label>
+        <label for="q-roll">Roll <input id="q-roll" type="range" min="-180" max="180" value="10" /><output id="q-roll-value">10°</output></label>
+        <label for="q-offset">Yaw adjustment <input id="q-offset" type="range" min="-90" max="90" value="45" /><output id="q-offset-value">45°</output></label>
+        <button id="q-lock" class="zoom-btn" type="button">Set +90° pitch</button>
+      </div>
+      <svg id="q-diagram" class="order-diagram" viewBox="0 0 500 180" role="img" aria-label="Two orientations as projected red X, green Y and blue Z axes">
+        <text x="15" y="22" font-size="12">Original orientation</text><text x="265" y="22" font-size="12">Adjusted Euler angles</text>
+        <g id="q-axes-a"></g><g id="q-axes-b"></g>
+      </svg>
+      <pre id="quaternion-readout"></pre>
+      <p>Each set uses yaw → pitch → roll matrix notation Rz × Ry × Rx. The comparison adds the adjustment to yaw and, at positive pitch, to roll; at negative pitch it subtracts it from roll. Near ±90° the orientations are close, but not generally identical. Quaternions q and −q describe the same rotation.</p>
+    </section>
+
+    <section class="learning" aria-labelledby="conventions-title">
+      <h2 id="conventions-title">NED ↔ ENU</h2>
+      <p>The same selected camera direction, expressed in two world-frame conventions with the same origin. East and North swap positions; Up is the opposite of Down. This is a direction conversion, not a geographic position conversion.</p>
+      <div class="comparison-grid">
+        <article><h3>NED</h3><p>X = North · Y = East · Z = Down</p><pre id="compare-ned"></pre></article>
+        <article><h3>ENU</h3><p>X = East · Y = North · Z = Up</p><pre id="compare-enu"></pre></article>
+      </div>
+      <pre>ENU [E, N, U] = [NED.y, NED.x, −NED.z]</pre>
+    </section>
+
+    <section class="learning" aria-labelledby="plots-title">
+      <h2 id="plots-title">Live attitude history</h2>
+      <p>These are the slider values, not measured flight data. Sampling targets four times per second while this page is visible; the chart holds up to 120 samples (about 30 seconds).</p>
+      <svg class="chart" viewBox="0 0 600 180" role="img" aria-label="Recent yaw, pitch and roll values from minus 180 to plus 180 degrees">
+        <line x1="30" y1="85" x2="580" y2="85" stroke="#9eb5aa" /><text x="4" y="20" font-size="11">180°</text><text x="9" y="89" font-size="11">0°</text><text x="2" y="158" font-size="11">−180°</text>
+        <polyline id="plot-yaw" fill="none" stroke="#356fcf" stroke-width="2" /><polyline id="plot-pitch" fill="none" stroke="#b6543f" stroke-width="2" /><polyline id="plot-roll" fill="none" stroke="#0f8060" stroke-width="2" />
+      </svg>
+      <div class="chart-legend"><span><i class="dot" style="background:#356fcf"></i> Yaw</span><span><i class="dot" style="background:#b6543f"></i> Pitch</span><span><i class="dot" style="background:#0f8060"></i> Roll</span></div>
+      <p id="attitude-values"></p>
+      <button id="clear-plots" class="zoom-btn" type="button">Clear histories</button>
+    </section>
+
+    <section class="learning" aria-labelledby="noise-title">
+      <h2 id="noise-title">Illustrative sensor noise</h2>
+      <p>Compare the roll slider (ideal) with a synthetic reading. Each sample adds independent uniform random noise between ± the selected amplitude. A simple exponential filter smooths the readings but can lag during changes. This is not a real IMU or an estimator, and it does not change the aircraft attitude.</p>
+      <label for="noise-amplitude">Noise amplitude: <output id="noise-value">5°</output></label>
+      <input id="noise-amplitude" type="range" min="0" max="15" step="1" value="5" />
+      <label for="filter-alpha">Filter response α: <output id="filter-value">0.20</output></label>
+      <input id="filter-alpha" type="range" min="0.05" max="1" step="0.05" value="0.20" />
+      <svg class="chart" viewBox="0 0 600 180" role="img" aria-label="Recent ideal, noisy and filtered roll values from minus 60 to plus 60 degrees">
+        <line x1="30" y1="85" x2="580" y2="85" stroke="#9eb5aa" /><text x="4" y="20" font-size="11">60°</text><text x="9" y="89" font-size="11">0°</text><text x="2" y="158" font-size="11">−60°</text>
+        <polyline id="plot-ideal" fill="none" stroke="#0f8060" stroke-width="2" /><polyline id="plot-noisy" fill="none" stroke="#b6543f" stroke-width="2" /><polyline id="plot-filtered" fill="none" stroke="#356fcf" stroke-width="2" />
+      </svg>
+      <div class="chart-legend"><span><i class="dot" style="background:#0f8060"></i> Ideal roll</span><span><i class="dot" style="background:#b6543f"></i> Synthetic reading</span><span><i class="dot" style="background:#356fcf"></i> Filtered</span></div>
+      <p>filtered[n] = filtered[n−1] + α × (reading[n] − filtered[n−1]); α = 1 follows the reading, while smaller values smooth more and respond more slowly. The first reading initializes the filter.</p>
+      <p id="noise-reading"></p>
+    </section>
+
+    <section class="learning" id="telemetry-replay" aria-labelledby="telemetry-title">
+      <h2 id="telemetry-title">Replay attitude from CSV</h2>
+      <p>Choose a local CSV (up to 2 MB) with header <code>time_s,roll_deg,pitch_deg,yaw_deg</code> and at least two rows. Times are nonnegative seconds and strictly increasing. Angles must fit this demo: roll ±45°, pitch ±40°, yaw ±180°. Simple numeric CSV only; no quoted fields. Files stay in your browser.</p>
+      <p>Playback interpolates samples (yaw follows the shortest angular path) and rounds angles to the existing one-degree sliders. This is recorded attitude replay, not a flight simulation. Try the <a href="example-attitude.csv" download>synthetic example CSV</a>.</p>
+      <div class="learning-controls">
+        <label for="telemetry-file">CSV file <input id="telemetry-file" type="file" accept=".csv,text/csv" /></label>
+        <button id="telemetry-play" class="zoom-btn" type="button" disabled>Play</button>
+        <button id="telemetry-restart" class="zoom-btn" type="button" disabled>Restart</button>
+        <label for="telemetry-seek">Timeline <input id="telemetry-seek" type="range" min="0" max="1" step="any" value="0" disabled /></label>
+        <output id="telemetry-time">0.00 / 0.00 s</output>
+      </div>
+      <p id="telemetry-status" role="status">No file loaded.</p>
+    </section>
+
+    <section class="learning" aria-labelledby="share-title">
+      <h2 id="share-title">Share this scenario</h2>
+      <p>Create a link containing the current frame, camera, selected pixel, view, model, noise and filter settings. Plot history, random samples, replay files and the independent quaternion controls are not included. Anyone with the link can see these settings.</p>
+      <div class="learning-controls">
+        <button id="share-create" class="zoom-btn" type="button">Create link</button>
+        <label for="share-link">Scenario link</label><input id="share-link" type="text" readonly />
+        <button id="share-copy" class="zoom-btn" type="button">Copy link</button>
+      </div>
+      <p id="share-status" role="status"></p>
+    </section>
+
+    <section class="learning" aria-labelledby="order-title">
+      <h2 id="order-title">Rotation order explorer</h2>
+      <p>Apply the current roll, pitch and yaw angles to the same starting vector [0, 1, 0]. Both sequences rotate about the fixed NED X, Y and Z axes, one at a time; the colored vectors show their progress. The first sequence matches the body-to-NED matrix above. Changing an angle resets the preview to the final result.</p>
+      <svg class="order-diagram" viewBox="0 0 500 180" role="img" aria-label="Comparison of two rotation sequences">
+        <text x="15" y="22" font-size="12">Roll → pitch → yaw</text>
+        <text x="265" y="22" font-size="12">Yaw → pitch → roll</text>
+        <line x1="120" y1="110" x2="195" y2="110" stroke="#a9bcb4" />
+        <line x1="370" y1="110" x2="445" y2="110" stroke="#a9bcb4" />
+        <line id="order-a" x1="120" y1="110" x2="120" y2="110" stroke="#0f8060" stroke-width="4" />
+        <line id="order-b" x1="370" y1="110" x2="370" y2="110" stroke="#b6543f" stroke-width="4" />
+        <circle cx="120" cy="110" r="4" fill="#172227" /><circle cx="370" cy="110" r="4" fill="#172227" />
+      </svg>
+      <div class="learning-controls"><button id="play-order" class="zoom-btn" type="button">Play rotation sequence</button><span id="order-stage" role="status"></span></div>
+      <pre id="order-values"></pre>
+      <p>The arrows use an oblique projection, so the numerical vectors show the full 3D result. Some angles and starting vectors can produce identical results.</p>
+    </section>
+
+    <section class="learning" aria-labelledby="model-title">
+      <h2 id="model-title">Aircraft attitude in 3D</h2>
+      <p>The same aircraft models used in <a href="../FlightControls/index.html">Flight Controls</a>, synchronized to the drone yaw, pitch and roll above. The view is illustrative and stays at a fixed height; the colored arrows are body X forward (red), Y right (green), and Z down (blue).</p>
+      <div id="model3d" role="img" aria-label="Aircraft model with body axes synchronized to drone attitude"></div>
+      <p id="model-status" role="status">Loading 3D view...</p>
+      <div class="learning-controls model-controls">
+        <label for="model-type">Aircraft <select id="model-type"><option value="copter">Multirotor</option><option value="plane">Fixed-wing</option></select></label>
+        <label for="model-orbit">View azimuth <input id="model-orbit" type="range" min="-180" max="180" value="49" /></label>
+        <label for="model-elevation">Elevation <input id="model-elevation" type="range" min="-10" max="80" value="20" /></label>
+        <label for="model-distance">Distance <input id="model-distance" type="range" min="7" max="20" step="0.5" value="12" /></label>
+        <button id="model-reset" class="zoom-btn" type="button">Reset 3D view</button>
+      </div>
+    </section>
+
+    <section class="learning" aria-labelledby="exercise-title">
+      <h2 id="exercise-title">Try it yourself</h2>
+      <p>Make a prediction before opening each answer. The questions specify their own conditions, independently of the current sliders.</p>
+      <details><summary>Level body, zero yaw: which NED direction is body +X?</summary><p>North: with yaw, pitch and roll all zero, the body and NED axes align, so +X = [1, 0, 0] in NED.</p></details>
+      <details><summary>Level body, +90° yaw: where does body +X point?</summary><p>East: Rz(90°) maps [1, 0, 0] to [0, 1, 0] in NED. Try the yaw slider with pitch and roll set to zero.</p></details>
+      <details><summary>Level body and a bottom camera: where does camera +X point?</summary><p>Down: the bottom camera’s fixed Ry(-90°) mount maps camera +X to body +Z, which is NED Down when the body is level.</p></details>
+    </section>
   </section>
 
+  <script src="frame-math.js"></script>
+  <script src="telemetry.js"></script>
+  <script src="frame-features.js"></script>
+  <script src="frame-lessons.js"></script>
+  <script type="module" src="frame-model.js"></script>
   <script>
+    const t = SiteI18n.t;
+    const { degToRad, add, mulMatVec, mulMatMat, rx, ry, rz, bodyToNed, transposeMatrix, normalizeVec, cameraPixelLocal, nedToEnu, transformPoint } = FrameMath;
     const SVG_NS = "http://www.w3.org/2000/svg";
 
     const scene = document.getElementById("scene");
@@ -516,53 +701,12 @@
     let R_view = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     let zoomFactor = 1;
     let fovPickPoints = [];
-
-    function degToRad(deg) {
-      return (deg * Math.PI) / 180;
-    }
+    let orderFrame = 0;
 
     function clearGroup(group) {
       while (group.firstChild) {
         group.removeChild(group.firstChild);
       }
-    }
-
-    function add(a, b) {
-      return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-    }
-
-    function mulMatVec(m, v) {
-      return [
-        m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
-        m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
-        m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2]
-      ];
-    }
-
-    function mulMatMat(a, b) {
-      return [
-        [a[0][0] * b[0][0] + a[0][1] * b[1][0] + a[0][2] * b[2][0], a[0][0] * b[0][1] + a[0][1] * b[1][1] + a[0][2] * b[2][1], a[0][0] * b[0][2] + a[0][1] * b[1][2] + a[0][2] * b[2][2]],
-        [a[1][0] * b[0][0] + a[1][1] * b[1][0] + a[1][2] * b[2][0], a[1][0] * b[0][1] + a[1][1] * b[1][1] + a[1][2] * b[2][1], a[1][0] * b[0][2] + a[1][1] * b[1][2] + a[1][2] * b[2][2]],
-        [a[2][0] * b[0][0] + a[2][1] * b[1][0] + a[2][2] * b[2][0], a[2][0] * b[0][1] + a[2][1] * b[1][1] + a[2][2] * b[2][1], a[2][0] * b[0][2] + a[2][1] * b[1][2] + a[2][2] * b[2][2]]
-      ];
-    }
-
-    function rx(a) {
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      return [[1, 0, 0], [0, c, -s], [0, s, c]];
-    }
-
-    function ry(a) {
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
-    }
-
-    function rz(a) {
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      return [[c, -s, 0], [s, c, 0], [0, 0, 1]];
     }
 
     function project(worldPoint) {
@@ -596,21 +740,74 @@
       };
     }
 
-    function transposeMatrix(m) {
-      return [
-        [m[0][0], m[1][0], m[2][0]],
-        [m[0][1], m[1][1], m[2][1]],
-        [m[0][2], m[1][2], m[2][2]]
-      ];
-    }
-
-    function normalizeVec(v) {
-      const len = Math.hypot(v[0], v[1], v[2]);
-      return len > 1e-9 ? [v[0] / len, v[1] / len, v[2] / len] : [0, 0, 0];
-    }
-
     function fmtVec(v, labels) {
       return labels.map((l, i) => l + ": " + (v[i] >= 0 ? "+" : "") + v[i].toFixed(3)).join("  ");
+    }
+
+    function fmtMatrix(matrix) {
+      return matrix.map(row => "[ " + row.map(value => (value < 0 ? "" : " ") + value.toFixed(3)).join("  ") + " ]").join("\n");
+    }
+
+    function updateWalkthrough(cameraRotation, bodyRotation, origin, worldRotation, range, fov, foh, px, py, resolution, cameraOffset, droneOrigin) {
+      const target = getCameraPixelTarget(origin, worldRotation, range, fov, foh, px, py, resolution.width, resolution.height);
+      const worldVector = normalizeVec(target.map((value, i) => value - origin[i]));
+      const cameraVector = mulMatVec(transposeMatrix(worldRotation), worldVector);
+      const bodyVector = mulMatVec(cameraRotation, cameraVector);
+      const nedVector = mulMatVec(bodyRotation, bodyVector);
+      document.getElementById("walkthrough").textContent =
+        t("1. Camera direction = [", "1. Напрямок камери = [") + fmtVec(cameraVector, ["x", "y", "z"]) + "]\n\n" +
+        t("2. Body = R(body ← camera) × camera\n", "2. Корпус = R(корпус ← камера) × камера\n") + fmtMatrix(cameraRotation) +
+        "\n= [" + fmtVec(bodyVector, ["x", "y", "z"]) + "]\n\n" +
+        t("3. NED = R(NED ← body) × body\n", "3. NED = R(NED ← корпус) × корпус\n") + fmtMatrix(bodyRotation) +
+        "\n= [" + fmtVec(nedVector, ["N", "E", "D"]) + "]\n\n" +
+        t("R(NED ← body) = Rz(yaw) × Ry(pitch) × Rx(roll)", "R(NED ← корпус) = Rz(рискання) × Ry(тангаж) × Rx(крен)");
+      document.getElementById("compare-ned").textContent = "[" + fmtVec(nedVector, ["N", "E", "D"]) + "]";
+      document.getElementById("compare-enu").textContent = "[" + fmtVec(nedToEnu(nedVector), ["E", "N", "U"]) + "]";
+      const localPoint = cameraPixelLocal(range, fov, foh, px, py, resolution.width, resolution.height);
+      const bodyPoint = transformPoint(cameraRotation, cameraOffset, localPoint);
+      const nedPoint = transformPoint(bodyRotation, droneOrigin, bodyPoint);
+      document.getElementById("position-readout").textContent =
+        t("Camera plane point (m): [", "Точка площини камери (м): [") + fmtVec(localPoint, ["x", "y", "z"]) + "]\n" +
+        t("Body point = R(body ← camera) × point + camera offset\n", "Точка корпусу = R(корпус ← камера) × точка + зміщення камери\n") +
+        t("  offset (m): [", "  зміщення (м): [") + fmtVec(cameraOffset, ["x", "y", "z"]) + "]\n" +
+        t("  result (m): [", "  результат (м): [") + fmtVec(bodyPoint, ["x", "y", "z"]) + "]\n" +
+        t("NED point = R(NED ← body) × body point + body origin\n", "Точка NED = R(NED ← корпус) × точка корпусу + початок корпусу\n") +
+        t("  origin (m): [", "  початок (м): [") + fmtVec(droneOrigin, ["N", "E", "D"]) + "]\n" +
+        t("  result (m): [", "  результат (м): [") + fmtVec(nedPoint, ["N", "E", "D"]) + "]\n\n" +
+        t("NED unit direction (no offsets): [", "Одиничний напрямок NED (без зміщень): [") + fmtVec(nedVector, ["N", "E", "D"]) + "]";
+    }
+
+    function orderVector(order, progress, angles) {
+      let vector = [0, 1, 0];
+      order.forEach((axis, index) => {
+        const fraction = Math.max(0, Math.min(1, progress - index));
+        const rotation = { roll: rx, pitch: ry, yaw: rz }[axis];
+        vector = mulMatVec(rotation(degToRad(angles[axis] * fraction)), vector);
+      });
+      return vector;
+    }
+
+    function updateOrderPreview(progress, angles) {
+      const a = orderVector(["roll", "pitch", "yaw"], progress, angles);
+      const b = orderVector(["yaw", "pitch", "roll"], progress, angles);
+      [["order-a", a, 120], ["order-b", b, 370]].forEach(([id, v, x]) => {
+        const line = document.getElementById(id);
+        line.setAttribute("x2", x + (v[0] - 0.78 * v[1]) * 65);
+        line.setAttribute("y2", 110 + (v[2] + 0.38 * v[1]) * 65);
+      });
+      document.getElementById("order-values").textContent =
+        t("Roll → pitch → yaw: [", "Крен → тангаж → рискання: [") + fmtVec(a, ["N", "E", "D"]) + "]\n" +
+        t("Yaw → pitch → roll: [", "Рискання → тангаж → крен: [") + fmtVec(b, ["N", "E", "D"]) + "]";
+      const namesA = [t("roll", "крен"), t("pitch", "тангаж"), t("yaw", "рискання")];
+      const namesB = [t("yaw", "рискання"), t("pitch", "тангаж"), t("roll", "крен")];
+      const step = Math.min(2, Math.floor(progress));
+      document.getElementById("order-stage").textContent = progress >= 3
+        ? t("Complete", "Завершено")
+        : t("Step ", "Крок ") + (step + 1) + ": " + namesA[step] + " / " + namesB[step];
+    }
+
+    function currentAngles() {
+      return { roll: Number(droneRollInput.value), pitch: Number(dronePitchInput.value), yaw: Number(droneYawInput.value) };
     }
 
     function updatePixelInputBounds() {
@@ -757,9 +954,9 @@
       frameLayer.appendChild(createLine2D(o2, z2, colors.z, 2.2));
 
       if (title === "NED") {
-        labelLayer.appendChild(createText2D({ x: x2.x + 4, y: x2.y - 4 }, "North", colors.x, 12));
-        labelLayer.appendChild(createText2D({ x: y2.x + 4, y: y2.y - 4 }, "East", colors.y, 12));
-        labelLayer.appendChild(createText2D({ x: z2.x + 4, y: z2.y - 4 }, "Down", colors.z, 12));
+        labelLayer.appendChild(createText2D({ x: x2.x + 4, y: x2.y - 4 }, t("North", "Північ"), colors.x, 12));
+        labelLayer.appendChild(createText2D({ x: y2.x + 4, y: y2.y - 4 }, t("East", "Схід"), colors.y, 12));
+        labelLayer.appendChild(createText2D({ x: z2.x + 4, y: z2.y - 4 }, t("Down", "Вниз"), colors.z, 12));
       } else {
         labelLayer.appendChild(createText2D({ x: x2.x + 4, y: x2.y - 4 }, axisPrefix + "x", colors.x, 12));
         labelLayer.appendChild(createText2D({ x: y2.x + 4, y: y2.y - 4 }, axisPrefix + "y", colors.y, 12));
@@ -804,14 +1001,7 @@
     }
 
     function getCameraPixelTarget(origin, R, range, fovDeg, fohDeg, pixelX, pixelY, resWidth, resHeight) {
-      const halfH = degToRad(fovDeg / 2);
-      const halfV = degToRad(fohDeg / 2);
-      const hw = range * Math.tan(halfH);
-      const hh = range * Math.tan(halfV);
-
-      const yLocal = ((pixelX + 0.5) / resWidth * 2 - 1) * hw;
-      const zLocal = ((pixelY + 0.5) / resHeight * 2 - 1) * hh;
-      return add(origin, mulMatVec(R, [range, yLocal, zLocal]));
+      return add(origin, mulMatVec(R, cameraPixelLocal(range, fovDeg, fohDeg, pixelX, pixelY, resWidth, resHeight)));
     }
 
     function drawCameraSurfaceVector(origin, target, color, label) {
@@ -823,16 +1013,9 @@
     }
 
     function drawFovPixelGrid(origin, R, range, fovDeg, fohDeg, resWidth, resHeight, selectedX, selectedY, color, cameraTag) {
-      const halfH = degToRad(fovDeg / 2);
-      const halfV = degToRad(fohDeg / 2);
-      const hw = range * Math.tan(halfH);
-      const hh = range * Math.tan(halfV);
-
       for (let py = 0; py < resHeight; py += 1) {
         for (let px = 0; px < resWidth; px += 1) {
-          const yLocal = ((px + 0.5) / resWidth * 2 - 1) * hw;
-          const zLocal = ((py + 0.5) / resHeight * 2 - 1) * hh;
-          const worldPoint = add(origin, mulMatVec(R, [range, yLocal, zLocal]));
+          const worldPoint = add(origin, mulMatVec(R, cameraPixelLocal(range, fovDeg, fohDeg, px, py, resWidth, resHeight)));
           const p2 = project(worldPoint);
           const selected = px === selectedX && py === selectedY;
           vectorLayer.appendChild(createPoint2D(p2, selected ? color : "rgba(33, 45, 52, 0.35)", selected ? 3.2 : 1.4));
@@ -882,18 +1065,18 @@
 
       R_view = mulMatMat(rx(degToRad(viewElevDeg)), rz(degToRad(viewAzimDeg)));
 
-      viewAzimuthValue.textContent = viewAzimDeg + " deg";
-      viewElevationValue.textContent = viewElevDeg + " deg";
+      viewAzimuthValue.textContent = viewAzimDeg + t(" deg", "°");
+      viewElevationValue.textContent = viewElevDeg + t(" deg", "°");
       zoomValue.textContent = Math.round(zoomFactor * 100) + "%";
-      droneYawValue.textContent = yawDeg + " deg";
-      dronePitchValue.textContent = pitchDeg + " deg";
-      droneRollValue.textContent = rollDeg + " deg";
-      droneAltitudeValue.textContent = altitudeMeters.toFixed(1) + " m";
-      camTiltValue.textContent = camTiltDeg + " deg";
-      frontFovValue.textContent = frontFovDeg.toFixed(0) + " deg";
-      bottomFovValue.textContent = bottomFovDeg.toFixed(0) + " deg";
-      frontFohValue.textContent = frontFohDeg.toFixed(0) + " deg";
-      bottomFohValue.textContent = bottomFohDeg.toFixed(0) + " deg";
+      droneYawValue.textContent = yawDeg + t(" deg", "°");
+      dronePitchValue.textContent = pitchDeg + t(" deg", "°");
+      droneRollValue.textContent = rollDeg + t(" deg", "°");
+      droneAltitudeValue.textContent = altitudeMeters.toFixed(1) + t(" m", " м");
+      camTiltValue.textContent = camTiltDeg + t(" deg", "°");
+      frontFovValue.textContent = frontFovDeg.toFixed(0) + t(" deg", "°");
+      bottomFovValue.textContent = bottomFovDeg.toFixed(0) + t(" deg", "°");
+      frontFohValue.textContent = frontFohDeg.toFixed(0) + t(" deg", "°");
+      bottomFohValue.textContent = bottomFohDeg.toFixed(0) + t(" deg", "°");
 
       const showDrone = showDroneInput.checked;
       const showFrontCam = showFrontCamInput.checked;
@@ -914,28 +1097,28 @@
       const visibleNames = [];
       visibleNames.push("NED");
       if (showDrone) {
-        visibleNames.push("Drone");
+        visibleNames.push(t("Drone", "Дрон"));
       }
       if (showFrontCam) {
-        visibleNames.push("Front Cam");
+        visibleNames.push(t("Front Cam", "Передня камера"));
       }
       if (showBottomCam) {
-        visibleNames.push("Bottom Cam");
+        visibleNames.push(t("Bottom Cam", "Нижня камера"));
       }
       if (showFrontCam || showBottomCam) {
-        visibleNames.push(squareView ? "FOV square" : "FOV");
+        visibleNames.push(squareView ? t("FOV square", "Квадратне поле зору") : "FOV");
       }
       if ((showFrontCam || showBottomCam) && showCamAxes) {
-        visibleNames.push("Cam axes");
+        visibleNames.push(t("Cam axes", "Осі камери"));
       }
       if (showFrontCam || showBottomCam) {
-        visibleNames.push("pixel grid " + resolution.width + "x" + resolution.height);
+        visibleNames.push(t("pixel grid ", "сітка пікселів ") + resolution.width + "x" + resolution.height);
       }
-      visibleState.textContent = "Visible: " + (visibleNames.length ? visibleNames.join(", ") : "none");
+      visibleState.textContent = t("Visible: ", "Видно: ") + (visibleNames.length ? visibleNames.join(", ") : t("none", "нічого"));
 
       const R_ned = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
       const droneOrigin = [0, 0, -altitudeMeters];
-      const R_ned_from_drone = mulMatMat(rz(degToRad(yawDeg)), mulMatMat(ry(degToRad(pitchDeg)), rx(degToRad(rollDeg))));
+      const R_ned_from_drone = bodyToNed(yawDeg, pitchDeg, rollDeg);
 
       const fwdCamOffsetDrone = [0.42, 0.0, 0.08];
       const bottomCamOffsetDrone = [0.05, 0.02, 0.18];
@@ -950,6 +1133,26 @@
       const R_ned_from_bottomCam = mulMatMat(R_ned_from_drone, R_drone_from_bottomCam);
       const frontFovRange = 2.5;
       const bottomFovRange = 2.2;
+
+      const isFrontWalkthrough = document.getElementById("walk-camera").value === "front";
+      updateWalkthrough(
+        isFrontWalkthrough ? R_drone_from_fwdCam : R_drone_from_bottomCam,
+        R_ned_from_drone,
+        isFrontWalkthrough ? fwdCamOrigin : bottomCamOrigin,
+        isFrontWalkthrough ? R_ned_from_fwdCam : R_ned_from_bottomCam,
+        isFrontWalkthrough ? frontFovRange : bottomFovRange,
+        isFrontWalkthrough ? frontFovDeg : bottomFovDeg,
+        squareView ? (isFrontWalkthrough ? frontFovDeg : bottomFovDeg) : (isFrontWalkthrough ? frontFohDeg : bottomFohDeg),
+        isFrontWalkthrough ? frontPixelX : bottomPixelX,
+        isFrontWalkthrough ? frontPixelY : bottomPixelY,
+        resolution,
+        isFrontWalkthrough ? fwdCamOffsetDrone : bottomCamOffsetDrone,
+        droneOrigin
+      );
+      cancelAnimationFrame(orderFrame);
+      orderFrame = 0;
+      updateOrderPreview(3, currentAngles());
+      document.dispatchEvent(new Event("frame-state-change"));
 
       if (showFrontCam) {
         drawCameraFov(fwdCamOrigin, R_ned_from_fwdCam, frontFovDeg, squareView ? frontFovDeg : frontFohDeg, frontFovRange, "x", "#c36a4d", "rgba(198, 106, 77, 0.18)");
@@ -1027,7 +1230,7 @@
           const dNed = normalizeVec(rawNed);
           const dBody = normalizeVec(mulMatVec(R_body, rawNed));
           frontVecNed.textContent = "NED [" + fmtVec(dNed, ["N", "E", "D"]) + "]";
-          frontVecBody.textContent = "Body [" + fmtVec(dBody, ["x", "y", "z"]) + "]";
+          frontVecBody.textContent = t("Body [", "Корпус [") + fmtVec(dBody, ["x", "y", "z"]) + "]";
           frontVecRow.style.display = "";
         } else {
           frontVecRow.style.display = "none";
@@ -1039,7 +1242,7 @@
           const dNed = normalizeVec(rawNed);
           const dBody = normalizeVec(mulMatVec(R_body, rawNed));
           bottomVecNed.textContent = "NED [" + fmtVec(dNed, ["N", "E", "D"]) + "]";
-          bottomVecBody.textContent = "Body [" + fmtVec(dBody, ["x", "y", "z"]) + "]";
+          bottomVecBody.textContent = t("Body [", "Корпус [") + fmtVec(dBody, ["x", "y", "z"]) + "]";
           bottomVecRow.style.display = "";
         } else {
           bottomVecRow.style.display = "none";
@@ -1049,13 +1252,13 @@
 
       drawFrame([0, 0, 0], R_ned, "NED", colors.ned, 1.12, "N");
       if (showDrone) {
-        drawFrame(droneOrigin, R_ned_from_drone, "Drone", colors.drone, 0.92, "D");
+        drawFrame(droneOrigin, R_ned_from_drone, t("Drone", "Дрон"), colors.drone, 0.92, "D");
       }
       if (showFrontCam && showCamAxes) {
-        drawFrame(fwdCamOrigin, R_ned_from_fwdCam, "Front Cam", colors.camForward, 0.78, "Cf");
+        drawFrame(fwdCamOrigin, R_ned_from_fwdCam, t("Front Cam", "Передня камера"), colors.camForward, 0.78, "Cf");
       }
       if (showBottomCam && showCamAxes) {
-        drawFrame(bottomCamOrigin, R_ned_from_bottomCam, "Bottom Cam", colors.camBottom, 0.72, "Cb");
+        drawFrame(bottomCamOrigin, R_ned_from_bottomCam, t("Bottom Cam", "Нижня камера"), colors.camBottom, 0.72, "Cb");
       }
 
       const fwdCam2d = project(fwdCamOrigin);
@@ -1065,23 +1268,23 @@
 
       if (showDrone) {
         vectorLayer.appendChild(createLine2D(zero2d, drone2d, "#2f3d45", 2.2, true));
-        labelLayer.appendChild(createText2D({ x: zero2d.x + 8, y: (zero2d.y + drone2d.y) / 2 - 6 }, "alt " + altitudeMeters.toFixed(1) + " m", "#2f3d45", 12));
+        labelLayer.appendChild(createText2D({ x: zero2d.x + 8, y: (zero2d.y + drone2d.y) / 2 - 6 }, t("alt ", "вис. ") + altitudeMeters.toFixed(1) + t(" m", " м"), "#2f3d45", 12));
       }
 
       if (showDrone && showFrontCam) {
         vectorLayer.appendChild(createLine2D(drone2d, fwdCam2d, "#8a98a1", 1.6, true));
-        labelLayer.appendChild(createText2D({ x: (drone2d.x + fwdCam2d.x) / 2 + 4, y: (drone2d.y + fwdCam2d.y) / 2 - 6 }, "mount", "#6f7d85", 11));
+        labelLayer.appendChild(createText2D({ x: (drone2d.x + fwdCam2d.x) / 2 + 4, y: (drone2d.y + fwdCam2d.y) / 2 - 6 }, t("mount", "кріплення"), "#6f7d85", 11));
       }
       if (showDrone && showBottomCam) {
         vectorLayer.appendChild(createLine2D(drone2d, bottom2d, "#8a98a1", 1.6, true));
-        labelLayer.appendChild(createText2D({ x: (drone2d.x + bottom2d.x) / 2 + 4, y: (drone2d.y + bottom2d.y) / 2 - 6 }, "mount", "#6f7d85", 11));
+        labelLayer.appendChild(createText2D({ x: (drone2d.x + bottom2d.x) / 2 + 4, y: (drone2d.y + bottom2d.y) / 2 - 6 }, t("mount", "кріплення"), "#6f7d85", 11));
       }
 
-      labelLayer.appendChild(createText2D({ x: 26, y: 30 }, "NED: X=North, Y=East, Z=Down", "#4a5b65", 12));
-      labelLayer.appendChild(createText2D({ x: 26, y: 48 }, "Drone attitude follows yaw-pitch-roll controls", "#4a5b65", 12));
-      labelLayer.appendChild(createText2D({ x: 26, y: 66 }, "Altitude is measured above NED zero point (z = -alt)", "#4a5b65", 12));
-      labelLayer.appendChild(createText2D({ x: 26, y: 84 }, "Front camera tilt is relative to drone Y-axis", "#4a5b65", 12));
-      labelLayer.appendChild(createText2D({ x: 26, y: 102 }, "Square view links FoH to FOV for each camera", "#4a5b65", 12));
+      labelLayer.appendChild(createText2D({ x: 26, y: 30 }, t("NED: X=North, Y=East, Z=Down", "NED: X=північ, Y=схід, Z=вниз"), "#4a5b65", 12));
+      labelLayer.appendChild(createText2D({ x: 26, y: 48 }, t("Drone attitude follows yaw-pitch-roll controls", "Орієнтацію дрона задають рискання, тангаж і крен"), "#4a5b65", 12));
+      labelLayer.appendChild(createText2D({ x: 26, y: 66 }, t("Altitude is measured above NED zero point (z = -alt)", "Висота вимірюється над початком NED (z = −висота)"), "#4a5b65", 12));
+      labelLayer.appendChild(createText2D({ x: 26, y: 84 }, t("Front camera tilt is relative to drone Y-axis", "Нахил передньої камери відносно осі Y дрона"), "#4a5b65", 12));
+      labelLayer.appendChild(createText2D({ x: 26, y: 102 }, t("Square view links FoH to FOV for each camera", "Квадратний вигляд пов’язує FoH і FOV кожної камери"), "#4a5b65", 12));
     }
 
     viewAzimuthInput.addEventListener("input", render);
@@ -1114,6 +1317,39 @@
     showFrontCamInput.addEventListener("change", () => { updateSliderVisibility(); updateFohControlState(); render(); });
     showBottomCamInput.addEventListener("change", () => { updateSliderVisibility(); updateFohControlState(); render(); });
     showCamAxesInput.addEventListener("change", render);
+    document.getElementById("walk-camera").addEventListener("change", render);
+
+    document.querySelectorAll("[data-preset]").forEach(button => {
+      button.addEventListener("click", () => {
+        const preset = button.dataset.preset;
+        droneYawInput.value = "0";
+        dronePitchInput.value = "0";
+        droneRollInput.value = preset === "bank" ? "30" : "0";
+        droneAltitudeInput.value = "3";
+        camTiltInput.value = "0";
+        showDroneInput.checked = true;
+        showFrontCamInput.checked = preset !== "down";
+        showBottomCamInput.checked = preset === "down";
+        document.getElementById("walk-camera").value = preset === "down" ? "bottom" : "front";
+        updateSliderVisibility();
+        updateFohControlState();
+        render();
+      });
+    });
+
+    document.getElementById("play-order").addEventListener("click", () => {
+      cancelAnimationFrame(orderFrame);
+      const angles = currentAngles();
+      let start;
+      function step(time) {
+        if (start === undefined) start = time;
+        const progress = Math.min(3, (time - start) / 1200);
+        updateOrderPreview(progress, angles);
+        if (progress < 3) orderFrame = requestAnimationFrame(step);
+        else orderFrame = 0;
+      }
+      orderFrame = requestAnimationFrame(step);
+    });
 
     scene.addEventListener("click", (event) => {
       if (!fovPickPoints.length) {
@@ -1149,6 +1385,11 @@
       }
     });
 
+    initFrameFeatures({
+      getZoom: () => zoomFactor,
+      setZoom: (value) => { zoomFactor = value; }
+    });
+    initFrameLessons(render);
     updatePixelInputBounds();
     updateSliderVisibility();
     updateFohControlState();

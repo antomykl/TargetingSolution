@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="../i18n.js"></script>
   <script src="../nav.js"></script>
   <style>
     :root {
@@ -397,14 +398,14 @@
         );
         const probe = candidate(0.5);
         if (!Number.isFinite(probe)) {
-          throw new Error("Must return a finite number.");
+          throw new Error(SiteI18n.t("Must return a finite number.", "Функція має повертати скінченне число."));
         }
         state.functionLayers[index].expression = expression;
         state.functionLayers[index].compiled = candidate;
         functionStatuses[index].textContent = "";
       } catch (error) {
         state.functionLayers[index].compiled = null;
-        functionStatuses[index].textContent = error.message;
+        functionStatuses[index].textContent = SiteI18n.t(error.message, "Помилка виразу: " + error.message);
       }
     }
 
